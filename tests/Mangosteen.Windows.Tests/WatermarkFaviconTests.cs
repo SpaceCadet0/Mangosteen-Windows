@@ -71,7 +71,14 @@ public sealed class WatermarkFaviconTests : IDisposable
         var text = WatermarkRenderer.Mark(White, null, 4000)!;
         var alone = WatermarkRenderer.Mark(White with { Content = WatermarkContent.Logo }, logo, 4000)!;
         Assert.InRange(both.Width, text.Width - 2, text.Width + 2);
-        Assert.True((double)both.Width / both.Height < (double)text.Width / text.Height);
+        // The black square fills the left end from top to bottom; the white text is to its right, and only there.
+        var side = both.Height;
+        int[] At(int x, int y) => [.. both.Pixels.Skip((y * both.Width + x) * 4).Take(4).Select(b => (int)b)];
+        Assert.All(new[] { At(side / 2, 3), At(side / 2, side / 2), At(side / 2, side - 4), At(3, side / 2) }, p => Assert.Equal([0, 0, 0, 255], p));
+        bool HasWhite(int from, int to) => Enumerable.Range(0, both.Width * both.Height)
+            .Any(i => i % both.Width >= from && i % both.Width < to && both.Pixels[i * 4] > 200 && both.Pixels[i * 4 + 3] > 200);
+        Assert.False(HasWhite(0, side));
+        Assert.True(HasWhite(side, both.Width));
         Assert.Equal((1000, 1000), (alone.Width, alone.Height));
         return 0;
     });
