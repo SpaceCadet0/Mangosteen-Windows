@@ -17,7 +17,7 @@ internal static class ImageConverter
 
     /// <summary>Formats this converter writes: the image targets, and BMP for edited BMP files.</summary>
     public static bool CanWrite(FileFormat format) => FormatCatalog.WicImageOutputs.Contains(format) || FormatCatalog.EditableImageFormats.Contains(format)
-        || FormatCatalog.MagickAvailable && FormatCatalog.MagickImageOutputs.Contains(format);
+        || format == FileFormat.Favicon || FormatCatalog.MagickAvailable && FormatCatalog.MagickImageOutputs.Contains(format);
 
     /// <summary>Converts <paramref name="source"/> next to itself and returns the path of the new file.</summary>
     public static string Convert(string source, FileFormat target)
@@ -49,6 +49,11 @@ internal static class ImageConverter
         if (target == FileFormat.Ico)
         {
             File.WriteAllBytes(output, EncodeIco(image));
+            return;
+        }
+        if (target == FileFormat.Favicon)
+        {
+            WriteFavicon(image, OutputNaming.BaseName(input), output);
             return;
         }
         if (FormatCatalog.MagickImageOutputs.Contains(target))
@@ -108,15 +113,36 @@ internal static class ImageConverter
         var frames = new List<(int, byte[])>();
         foreach (var size in Core.Imaging.IcoFile.Sizes(Math.Max(source.Width, source.Height)))
         {
-            var (x, y, w, h) = Core.Imaging.IcoFile.Fit(source.Width, source.Height, size);
-            using var surface = SKSurface.Create(new SKImageInfo(size, size, SKColorType.Bgra8888, SKAlphaType.Premul));
-            surface.Canvas.Clear(SKColors.Transparent);
-            surface.Canvas.DrawImage(sourceImage, SKRect.Create(x, y, w, h), new SKSamplingOptions(SKCubicResampler.Mitchell));
-            using var snapshot = surface.Snapshot();
-            using var png = snapshot.Encode(SKEncodedImageFormat.Png, 100);
-            frames.Add((size, png.ToArray()));
+            frames.Add((size, SquareIcon(sourceImage, size)));
         }
         return Core.Imaging.IcoFile.Write(frames);
+    }
+
+    /// <summary>The picture centred on a square as PNG, with room around it and a colour below it when asked for.</summary>
+    private static byte[] SquareIcon(SKImage picture, int size, double padding = 0, uint? background = null)
+    {
+        var room = Math.Max(1, (int)Math.Round(size * (1 - 2 * padding)));
+        var (x, y, w, h) = Core.Imaging.IcoFile.Fit(picture.Width, picture.Height, room);
+        var edge = (size - room) / 2f;
+        using var surface = SKSurface.Create(new SKImageInfo(size, size, SKColorType.Bgra8888, SKAlphaType.Premul));
+        surface.Canvas.Clear(background is { } color ? new SKColor(color) : SKColors.Transparent);
+        // Far smaller than the picture: averaging over mipmaps, since a cubic filter alone would skip pixels.
+        var sampling = Math.Max(picture.Width, picture.Height) > room * 2
+            ? new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear)
+            : new SKSamplingOptions(SKCubicResampler.Mitchell);
+        surface.Canvas.DrawImage(picture, SKRect.Create(edge + x, edge + y, w, h), sampling);
+        using var snapshot = surface.Snapshot();
+        using var png = snapshot.Encode(SKEncodedImageFormat.Png, 100);
+        return png.ToArray();
+    }
+
+    /// <summary>A website's icons as a ZIP.</summary>
+    internal static void WriteFavicon(BitmapSource image, string name, string output)
+    {
+        using var source = ToSkia(image);
+        using var picture = SKImage.FromBitmap(source);
+        Core.Imaging.Favicon.Write(output, name, Core.Imaging.Favicon.BackgroundColor(Tools.ImageIO.ToBgra(image)),
+            (size, padding, background) => SquareIcon(picture, size, padding, background));
     }
 
     internal static BitmapSource Decode(string path)

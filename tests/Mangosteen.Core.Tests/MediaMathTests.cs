@@ -57,10 +57,41 @@ public class MediaMathTests
     [Fact]
     public void RedactionGraphUsesEvenPixels()
     {
-        var graph = MediaMath.RedactionGraph([new MediaMath.VideoRegion(new UnitRect(0.1, 0.1, 0.25, 0.25), 1, 2)], RedactionStyle.Solid, 0xFF000000, 641, 481);
+        var graph = MediaMath.RedactionGraph([new MediaMath.VideoRegion(new UnitRect(0.1, 0.1, 0.25, 0.25), 1, 2)], RedactionStyle.Solid, 0xFF000000, 640, 480);
         Assert.StartsWith("[0:v]drawbox=x=64:y=48:w=160:h=120:color=0x000000@1:t=fill:enable='between(t,1.000,2.000)'[v0]", graph);
         Assert.EndsWith("[v0]format=yuv420p[v]", graph);
     }
+
+    [Fact]
+    public void RedactionCoversEveryMarkedPixel()
+    {
+        var random = new Random(7);
+        for (var i = 0; i < 500; i++)
+        {
+            int frameWidth = random.Next(16, 2000), frameHeight = random.Next(16, 1200);
+            var rect = new UnitRect(random.NextDouble() * 0.9, random.NextDouble() * 0.9, 0, 0);
+            rect = rect with { Width = random.NextDouble() * (1 - rect.X), Height = random.NextDouble() * (1 - rect.Y) };
+            var region = new MediaMath.VideoRegion(rect, 0, 1);
+            var box = System.Text.RegularExpressions.Regex.Match(MediaMath.RedactionGraph([region], RedactionStyle.Solid, 0, frameWidth, frameHeight),
+                @"x=(\d+):y=(\d+):w=(\d+):h=(\d+)").Groups.Values.Skip(1).Select(g => int.Parse(g.Value)).ToArray();
+            Assert.All(box, n => Assert.Equal(0, n % 2));
+            Assert.True(box[0] <= rect.X * frameWidth + 1e-3 && box[1] <= rect.Y * frameHeight + 1e-3);
+            Assert.True(box[0] + box[2] >= rect.Right * frameWidth - 1e-3 && box[1] + box[3] >= rect.Bottom * frameHeight - 1e-3);
+
+            // What is cut out for blurring lies inside the frame.
+            var cut = System.Text.RegularExpressions.Regex.Match(MediaMath.RedactionGraph([region], RedactionStyle.Blur, 0, frameWidth, frameHeight),
+                @"crop=(\d+):(\d+):(\d+):(\d+)").Groups.Values.Skip(1).Select(g => int.Parse(g.Value)).ToArray();
+            Assert.True(cut[0] + cut[2] <= frameWidth && cut[1] + cut[3] <= frameHeight);
+        }
+    }
+
+    [Theory]
+    [InlineData(FileFormat.Mp4, FileFormat.Mp4, true)]
+    [InlineData(FileFormat.M4v, FileFormat.Mp4, true)]
+    [InlineData(FileFormat.Aac, FileFormat.M4a, true)]
+    [InlineData(FileFormat.Flv, FileFormat.Mp4, false)]
+    public void StreamsAreCopiedOnlyWhereTheyFit(FileFormat source, FileFormat output, bool copied) =>
+        Assert.Equal(copied, MediaMath.CanCopyStreams(source, output));
 
     [Fact]
     public void TargetSizeBitrate()

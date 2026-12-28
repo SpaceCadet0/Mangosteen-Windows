@@ -15,7 +15,7 @@ public enum WheelIcon
     Trim, Split, Speed, Volume, Bleep, Channels, Visualizer, Hide, Crop, Join, Compress, Frames,
     Edit, Annotate, Pages, Background, Collage, Info, CreatePdf, Extract, Merge, Text, RemoveBackground,
     Float, Copy, Move, Path, Terminal,
-    Book, RemoveBars, Hdr, Vector, PagesPerSheet, LivePhoto, Tags,
+    Book, RemoveBars, Hdr, Vector, PagesPerSheet, LivePhoto, Tags, Watermark, Globe,
 }
 
 /// <summary>One segment of a wheel. <see cref="Available"/> is false for features this build lacks.</summary>
@@ -50,11 +50,14 @@ public static class WheelCatalog
         return new WheelSides(front, back);
     }
 
-    private static WheelItem ConvertItem(FileFormat f) => new($"convert.{f.Extension()}", f.DisplayName(), IconFor(f), true, f);
+    private static WheelItem ConvertItem(FileFormat f) => new(ConvertId(f), f.DisplayName(), IconFor(f), true, f);
+
+    /// <summary>The segment id by extension; a favicon set is a ZIP too, so it has a name of its own.</summary>
+    private static string ConvertId(FileFormat f) => f == FileFormat.Favicon ? "convert.favicon" : $"convert.{f.Extension()}";
 
     public static WheelIcon IconFor(FileFormat format) => format.Category() switch
     {
-        FormatCategory.Image => WheelIcon.Image,
+        FormatCategory.Image => format == FileFormat.Favicon ? WheelIcon.Globe : WheelIcon.Image,
         FormatCategory.Video => WheelIcon.Film,
         FormatCategory.Audio => WheelIcon.Music,
         FormatCategory.Archive => WheelIcon.Archive,
@@ -97,6 +100,7 @@ public static class WheelCatalog
         ("tool.trace", "To vector", WheelIcon.Vector),
         ("tool.annotate", "Annotate", WheelIcon.Annotate),
         ("tool.redact", "Hide", WheelIcon.Hide),
+        ("tool.watermark", "Watermark", WheelIcon.Watermark),
         ("tool.splitPDF", "Split", WheelIcon.Split),
         ("tool.organizePDF", "Page order", WheelIcon.Pages),
         ("tool.pagesPerSheet", "Per sheet", WheelIcon.PagesPerSheet),
@@ -129,6 +133,7 @@ public static class WheelCatalog
         "tool.extract", "tool.mergePDF", "tool.crop", "tool.compress", "tool.metadata", "tool.frame", "tool.collage",
         "tool.organizePDF", "tool.splitPDF", "tool.recognizeText", "tool.compressAll", "tool.archive", "tool.edit",
         "tool.redact", "tool.annotate", "tool.trace", "tool.pagesPerSheet", "tool.tags",
+        "tool.watermark",
     ];
 
     /// <summary>Video and audio tools; they need the bundled FFmpeg.</summary>
@@ -155,6 +160,9 @@ public static class WheelCatalog
     /// <summary>Raster pictures this build decodes (SVG is not one).</summary>
     private static bool Raster(FileFormat f) => f.Category() == FormatCategory.Image && FormatCatalog.ImageInputs.Contains(f);
 
+    /// <summary>Photos and, with FFmpeg, videos take a watermark.</summary>
+    public static bool CanWatermark(FileFormat f) => Raster(f) || f.Category() == FormatCategory.Video && FormatCatalog.MediaAvailable;
+
     /// <summary>Pictures whose metadata Mangosteen rewrites in their own format (not RAW, JPEG XL or the Magick formats).</summary>
     private static bool MetadataImage(FileFormat f) => FormatCatalog.WicImageInputs.Contains(f);
 
@@ -179,6 +187,8 @@ public static class WheelCatalog
         Add(formats.Any(f => CanCompress(f)), "tool.compressAll", "Compress", WheelIcon.Compress);
         Add(formats.Any(MetadataImage), "tool.metadata", "Metadata", WheelIcon.Info);
         Add(formats.Count == paths.Count && formats.All(f => Raster(f) || f == FileFormat.Pdf), "tool.recognizeText", "Text", WheelIcon.Text);
+        // Photos and videos together take one watermark.
+        Add(formats.Count == paths.Count && formats.All(CanWatermark), "tool.watermark", "Watermark", WheelIcon.Watermark);
         Add(true, "tool.archive", "Archive", WheelIcon.Archive);
         return items;
     }
@@ -249,6 +259,7 @@ public static class WheelCatalog
         Add(images, "tool.trace", "To vector", WheelIcon.Vector);
         Add(images, "tool.annotate", "Annotate", WheelIcon.Annotate);
         Add(images, "tool.redact", "Hide", WheelIcon.Hide);
+        Add(Any(CanWatermark), "tool.watermark", "Watermark", WheelIcon.Watermark);
         // With media in the selection there is a "Split" for video too; say which one this is.
         Add(pdf, "tool.splitPDF", media ? "Split PDF" : "Split", WheelIcon.Split);
         Add(pdf, "tool.organizePDF", "Page order", WheelIcon.Pages);

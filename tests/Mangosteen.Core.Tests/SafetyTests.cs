@@ -143,4 +143,32 @@ public class SafetyTests : TempFolderTest
         Assert.Contains("After", text);
         Assert.DoesNotContain("passwd", text);
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("&leak;")]
+    public void AnOdtCannotReachOutsideItself(string entity)
+    {
+        var secret = PathOf("secret.txt");
+        File.WriteAllText(secret, "SECRET");
+        var odt = PathOf("crafted.odt");
+        using (var zip = ZipFile.Open(odt, ZipArchiveMode.Create))
+        {
+            using var writer = new StreamWriter(zip.CreateEntry("content.xml").Open());
+            writer.Write($"""
+                <!DOCTYPE x [<!ENTITY leak SYSTEM "{new Uri(secret).AbsoluteUri}">]>
+                <office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
+                <office:body><office:text><text:p>Hello{entity}</text:p></office:text></office:body></office:document-content>
+                """);
+        }
+        if (entity.Length == 0)
+        {
+            // The declaration alone is skipped.
+            Assert.Equal("Hello", OdtFormat.Read(odt).ToPlainText().Trim());
+        }
+        else
+        {
+            Assert.Throws<System.Xml.XmlException>(() => OdtFormat.Read(odt));
+        }
+    }
 }

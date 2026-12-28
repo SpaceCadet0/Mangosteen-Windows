@@ -1,6 +1,6 @@
 # Privacy Policy — Mangosteen for Windows
 
-*Last updated: 27 October 2026*
+*Last updated: 28 December 2026*
 
 Mangosteen is a file converter and toolbox that runs entirely on your computer. It does not collect, send or
 share any personal data.
@@ -21,6 +21,7 @@ Mangosteen keeps a few files for its own use in your user folder (`%LOCALAPPDATA
 folder in the Microsoft Store version). They are never sent anywhere, and you can delete them at any time:
 
 - **Settings** (`settings.json`): your language and options.
+- **Watermark** (`watermark.json`): the text, the location of the logo and the look of your last watermark.
 - **Recent results** (`history.json`): the names and locations of the files Mangosteen created, the operation and
   the time, so the tray menu can show them. "Clear History" in the tray menu empties it.
 - **Log** (`mangosteen.log`): a technical record of what the app did, including the paths of files you worked
@@ -54,7 +55,7 @@ Questions about privacy: open an issue at https://github.com/SpaceCadet0/Mangost
 
 # Политика конфиденциальности — Mangosteen для Windows
 
-*Обновлено: 27 октября 2026 года*
+*Обновлено: 28 декабря 2026 года*
 
 Mangosteen — конвертер файлов и набор инструментов, который полностью работает на вашем компьютере. Он не собирает,
 не отправляет и не передаёт никакие персональные данные.
@@ -66,8 +67,8 @@ Mangosteen — конвертер файлов и набор инструмен�
   ваш IP-адрес и версию приложения. Сам Mangosteen ничего не проверяет и ничего не скачивает.
 - Нет учётных записей, аналитики, рекламы, отчётов о сбоях и какого-либо отслеживания.
 - На компьютере, в папке `%LOCALAPPDATA%\Mangosteen` (или в папке пакета в версии из Microsoft Store), хранятся
-  только настройки, список недавних результатов (имена и расположение созданных файлов) и технический журнал с путями
-  к файлам. Они никуда не отправляются, их можно удалить в любой момент; историю очищает пункт «Очистить историю».
+  только настройки, последний водяной знак (текст, расположение логотипа и вид), список недавних результатов (имена и
+  расположение созданных файлов) и технический журнал с путями к файлам. Они никуда не отправляются, их можно удалить в любой момент; историю очищает пункт «Очистить историю».
 - Чтобы открыть колесо, Mangosteen реагирует на Shift, Ctrl или Alt вместе с правым щелчком в Проводнике или на рабочем
   столе. Набираемый текст и остальные щелчки не записываются; только для этого сочетания локальный журнал отмечает,
   где открылось колесо и для каких файлов. Буфер обмена используется только для действий «Копировать» и «Путь».

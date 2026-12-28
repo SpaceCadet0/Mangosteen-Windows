@@ -22,7 +22,7 @@ public static class WheelLayout
     public static readonly IReadOnlySet<string> DefaultBack = new HashSet<string>
     {
         "tool.extractSubtitles", "tool.trace", "tool.removeBars", "tool.hdrToSDR", "tool.pagesPerSheet", "tool.livePhoto",
-        "convert.ico", "convert.psd", "convert.tga", "convert.exr", "convert.7z", "convert.iso",
+        "tool.watermark", "convert.favicon", "convert.ico", "convert.psd", "convert.tga", "convert.exr", "convert.7z", "convert.iso",
     };
 
     public static SlicePlacement Placement(string id, IReadOnlyDictionary<string, SlicePlacement>? choices) =>

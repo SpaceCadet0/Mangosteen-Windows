@@ -41,7 +41,9 @@ internal static class Converter
             }
         }
 
-        return OutputNaming.WriteAtomically(directory, baseName, target.Extension(), output =>
+        // "logo - favicon.zip" says what the archive holds.
+        var resultName = target == FileFormat.Favicon ? $"{baseName} - favicon" : baseName;
+        return OutputNaming.WriteAtomically(directory, resultName, target.Extension(), output =>
         {
             switch (source?.Category())
             {

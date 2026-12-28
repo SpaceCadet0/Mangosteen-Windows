@@ -70,8 +70,12 @@ internal static class MediaTools
 
     // MARK: Trim, split, frames
 
-    private static List<string> CutArguments(FileFormat format, MediaInfo info, bool fast) =>
-        fast || format is FileFormat.Wav or FileFormat.Aiff or FileFormat.Flac
+    /// <summary>
+    /// Fast copies the streams, so the cut lands on a key frame; lossless audio is always exact, so it is copied too.
+    /// Streams are copied only when the result's container takes them (an APE becomes FLAC, an FLV becomes MP4).
+    /// </summary>
+    private static List<string> CutArguments(FileFormat source, FileFormat format, MediaInfo info, bool fast) =>
+        CanCopyStreams(source, format) && (fast || format is FileFormat.Wav or FileFormat.Aiff or FileFormat.Flac)
             ? ["-map", "0:v?", "-map", "0:a?", "-c", "copy", "-avoid_negative_ts", "make_zero"]
             : MediaConverter.EncodeArguments(format, info);
 
@@ -79,7 +83,7 @@ internal static class MediaTools
         Action<double>? progress, CancellationToken token)
     {
         var length = Math.Max(end - start, 0.01);
-        MediaConverter.Run(input, output, ["-t", Seconds(length), .. CutArguments(format, info, fast)], length, progress, token,
+        MediaConverter.Run(input, output, ["-t", Seconds(length), .. CutArguments(Source(input), format, info, fast)], length, progress, token,
             ["-ss", Seconds(start)]);
     }
 
@@ -410,21 +414,59 @@ internal static class MediaTools
         _ => [.. VideoEncoding.Current.Arguments(format, 18)],
     };
 
+    /// <summary>The sound is copied when the output container takes it (an AMR track in a 3GP cannot go into MP4).</summary>
+    private static List<string> CopiedAudio(FileFormat source, FileFormat output) =>
+        CanCopyStreams(source, output) ? ["-c:a", "copy"] : AudioCodecForVideo(output);
+
+    /// <summary>Writes "name (redacted).ext" without metadata; the sound is copied unchanged.</summary>
     public static string RedactVideo(string input, IReadOnlyList<VideoRegion> regions, RedactionStyle style, uint color,
         Action<double> progress, CancellationToken token)
     {
-        var format = OutputFormat(Source(input));
+        var source = Source(input);
+        var format = OutputFormat(source);
         var info = MediaConverter.Probe(input, token);
         var frame = Frame(input, 0, null, token);
         var graph = RedactionGraph(regions, style, color, frame.PixelWidth, frame.PixelHeight);
         var arguments = new List<string> { "-i", input, "-filter_complex", graph, "-map", "[v]", "-map", "0:a?" };
         arguments.AddRange(VideoCodec(format));
-        arguments.AddRange(["-c:a", "copy"]);
+        arguments.AddRange(CopiedAudio(source, format));
+        arguments.AddRange(NoMetadata);
         if (format == FileFormat.Mp4)
         {
             arguments.AddRange(["-movflags", "+faststart"]);
         }
         return Write(input, L("redacted"), format, output => FFmpeg.Encode(arguments, output, info.Duration, progress, token));
+    }
+
+    /// <summary>
+    /// Writes "name (watermark).ext": <paramref name="layer"/> gets the frame's size and returns the picture to lay over
+    /// the video and its path. The sound is copied unchanged when the container takes it.
+    /// </summary>
+    public static string WatermarkVideo(string input, WatermarkSettings settings, Func<int, int, Watermark.Layer> layer,
+        Action<double> progress, CancellationToken token)
+    {
+        var source = Source(input);
+        var format = OutputFormat(source);
+        var info = MediaConverter.Probe(input, token);
+        var frame = Frame(input, 0, null, token);
+        var overlay = layer(frame.PixelWidth, frame.PixelHeight);
+        var picture = Path.Combine(Path.GetTempPath(), $"mangosteen-watermark-{Guid.NewGuid():N}.png");
+        try
+        {
+            File.WriteAllBytes(picture, Tools.ImageIO.Encode(Tools.ImageIO.ToBitmap(overlay.Image), FileFormat.Png));
+            var arguments = new List<string> { "-i", input, "-i", picture, "-filter_complex", overlay.Graph(frame.PixelWidth, frame.PixelHeight), "-map", "[v]", "-map", "0:a?" };
+            arguments.AddRange(VideoCodec(format));
+            arguments.AddRange(CopiedAudio(source, format));
+            if (format == FileFormat.Mp4)
+            {
+                arguments.AddRange(["-movflags", "+faststart"]);
+            }
+            return Write(input, L("watermark"), format, output => FFmpeg.Encode(arguments, output, info.Duration, progress, token));
+        }
+        finally
+        {
+            File.Delete(picture);
+        }
     }
 
     public static BitmapSource RedactedFrame(string input, IReadOnlyList<VideoRegion> regions, RedactionStyle style, uint color,
