@@ -141,9 +141,10 @@ public static class MediaMath
         for (var i = 0; i < regions.Count; i++)
         {
             var region = regions[i];
-            var pixels = region.Rect.ToPixels(frameWidth, frameHeight);
-            int x = pixels.X / 2 * 2, y = pixels.Y / 2 * 2;
-            int width = Math.Max(pixels.Width / 2 * 2, 2), height = Math.Max(pixels.Height / 2 * 2, 2);
+            // Even steps, rounded outwards: the box may cover a pixel more than was marked, never less. In a frame of
+            // odd size it may reach a pixel past the edge.
+            var (x, width) = EvenOutwards(region.Rect.X, region.Rect.Right, frameWidth);
+            var (y, height) = EvenOutwards(region.Rect.Y, region.Rect.Bottom, frameHeight);
             var enable = $"between(t,{Seconds(region.Start)},{Seconds(region.End)})";
             var output = $"[v{i}]";
             if (style == RedactionStyle.Solid)
@@ -153,7 +154,10 @@ public static class MediaMath
             else
             {
                 var block = Math.Max(Math.Max(width, height) / 10, 4);
-                var effect = $"crop={width}:{height}:{x}:{y},scale={Math.Max(width / block, 2)}:{Math.Max(height / block, 2)},scale={width}:{height}:flags=neighbor";
+                // Only what lies inside the frame can be cut out; it is then stretched over the whole box.
+                var (cutX, cutWidth) = InsideFrame(x, width, frameWidth);
+                var (cutY, cutHeight) = InsideFrame(y, height, frameHeight);
+                var effect = $"crop={cutWidth}:{cutHeight}:{cutX}:{cutY},scale={Math.Max(width / block, 2)}:{Math.Max(height / block, 2)},scale={width}:{height}:flags=neighbor";
                 if (style == RedactionStyle.Blur)
                 {
                     effect += $",gblur=sigma={N(block * 0.9, "0.0")}";
@@ -164,9 +168,47 @@ public static class MediaMath
             }
             current = output;
         }
-        chains.Add($"{current}format=yuv420p[v]");
+        chains.Add($"{current}{EvenFrame(frameWidth, frameHeight)}format=yuv420p[v]");
         return string.Join(";", chains);
     }
+
+    /// <summary>
+    /// H.264 and HEVC in 4:2:0 need an even size: a frame of odd size (a screen recording, say) loses its last column
+    /// or row. Empty for an even frame.
+    /// </summary>
+    public static string EvenFrame(int width, int height) =>
+        width % 2 == 0 && height % 2 == 0 ? "" : $"crop={Math.Max(width / 2 * 2, 2)}:{Math.Max(height / 2 * 2, 2)}:0:0,";
+
+    /// <summary>The start and length in even pixels of a box that covers 0…1 bounds of an edge <paramref name="size"/> pixels long.</summary>
+    private static (int Start, int Length) EvenOutwards(double from, double to, int size)
+    {
+        // A hair of tolerance, so 0.1 × 640 is 64 and not 64.00000000000001.
+        const double hair = 1e-6;
+        var first = Math.Clamp((int)Math.Floor(from * size + hair), 0, Math.Max(size - 1, 0)) / 2 * 2;
+        var last = Math.Clamp((int)Math.Ceiling(to * size - hair), first + 1, Math.Max(size, first + 1));
+        return (first, (last + 1) / 2 * 2 - first);
+    }
+
+    /// <summary>The part of an even box that lies inside the frame, at least two pixels long.</summary>
+    private static (int Start, int Length) InsideFrame(int start, int length, int size)
+    {
+        var cut = Math.Max(Math.Min(length, (size - start) / 2 * 2), 2);
+        return (Math.Min(start, Math.Max(size - cut, 0) / 2 * 2), cut);
+    }
+
+    /// <summary>
+    /// Whether streams can be copied from <paramref name="source"/> into <paramref name="output"/> as they are: within the
+    /// same container, and from the read-only containers whose streams the target always accepts.
+    /// </summary>
+    public static bool CanCopyStreams(FileFormat source, FileFormat output) =>
+        source == output || source == FileFormat.M4v && output == FileFormat.Mp4 || source == FileFormat.Aac && output == FileFormat.M4a;
+
+    /// <summary>
+    /// Leaves out what a hidden video must not tell: tags (the place and date of shooting among them) and chapter names,
+    /// as in hidden photos.
+    /// </summary>
+    public static readonly IReadOnlyList<string> NoMetadata =
+        ["-map_metadata", "-1", "-map_chapters", "-1", "-metadata:s", "creation_time=", "-metadata:s", "title="];
 
     public enum MediaQuality
     {

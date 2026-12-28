@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace Mangosteen.Core.Documents;
@@ -72,7 +73,9 @@ public static class OdtFormat
             return null;
         }
         using var stream = entry.Open();
-        return XDocument.Load(stream, LoadOptions.PreserveWhitespace);
+        // No DTD and nothing from outside the file: a crafted document must not make Mangosteen read other files.
+        using var reader = XmlReader.Create(stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null });
+        return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
     }
 
     private static void ReadBlocks(XElement parent, RichDocument document, Dictionary<string, TextStyle> styles,

@@ -80,7 +80,7 @@ and `{format}`, presets for quality and size, and the video codec.
 
 | Kind | Formats |
 |---|---|
-| Images | PNG, JPG, WebP, TIFF, AVIF, GIF, PDF (several photos make one PDF), ICO (up to six sizes), PSD, TGA, OpenEXR; also reads BMP, HEIC, camera RAW, JPEG XL, DDS, DICOM, JPEG 2000 |
+| Images | PNG, JPG, WebP, TIFF, AVIF, GIF, PDF (several photos make one PDF), ICO (up to six sizes), a Favicon set for a website, PSD, TGA, OpenEXR; also reads BMP, HEIC, camera RAW, JPEG XL, DDS, DICOM, JPEG 2000 |
 | PDF | to PNG or JPG (several pages become a folder of pages), TXT, Markdown, RTF, DOCX, HTML |
 | Documents | DOCX, ODT, RTF, TXT, Markdown, HTML into each other, into PDF and into e-books |
 | E-books | EPUB and FB2 (`.fb2.zip` and Windows-1251 too) into each other, PDF, DOCX, TXT, Markdown, HTML |
@@ -114,6 +114,8 @@ Every tool opens a small window with a live preview. Close it and nothing is cha
 - **Text** — recognises the text of photos and scanned PDFs on the device and saves it as TXT.
 - **Collage** — grid, row, column or a featured photo.
 - **Hide** — finds faces and text on the device and covers them with a fill, a blur or pixels.
+- **Watermark** — text, a logo or both on photos and videos, one mark or tiles across the whole frame. On video the mark
+  can bounce like a DVD logo, fall like rain, or go in a circle or a spiral.
 - **Metadata** — view everything, edit common fields, remove the location or all metadata (JPEG is not re-encoded);
   for video, audio and PDF the title, artist, album and other tags, without re-encoding.
 - **To vector** — a picture as SVG, black-and-white or in colour; the two previews zoom and move together.
@@ -135,7 +137,7 @@ Every tool opens a small window with a live preview. Close it and nothing is cha
 - **Trim** and **Split** on a zoomable timeline with frame previews; the selection is framed in yellow; fast mode copies without re-encoding.
 - **Speed**, **Volume** (EBU R128 loudness normalisation, listen first) and **Compress** with a size estimate.
 - **Bleep** — mark words on the timeline and listen to the bleeped version before saving.
-- **Hide on video** — cover areas with a fill, blur or pixels, each with its own time range.
+- **Hide on video** — cover areas with a fill, blur or pixels, each with its own time range; the place of shooting and other metadata stay out.
 - **Reframe** video, **Join** clips, save **Frames** as PNG, **Channels** for audio, and a **Visualizer** that turns a song into an MP4.
 - **Remove bars** (black bars are found by themselves), **HDR → SDR**, **Subtitles** out of a video, **Live → video** for Live Photos.
 

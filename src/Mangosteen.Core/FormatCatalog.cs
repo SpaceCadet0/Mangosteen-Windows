@@ -51,7 +51,7 @@ public static class FormatCatalog
             {
                 list.Add(FileFormat.Avif);
             }
-            list.AddRange([FileFormat.Gif, FileFormat.Pdf, FileFormat.Ico]);
+            list.AddRange([FileFormat.Gif, FileFormat.Pdf, FileFormat.Favicon, FileFormat.Ico]);
             if (MagickAvailable)
             {
                 list.AddRange(MagickImageOutputs);
@@ -136,7 +136,7 @@ public static class FormatCatalog
     private static readonly IReadOnlyList<FileFormat> DisplayOrder =
     [
         FileFormat.Png, FileFormat.Jpg, FileFormat.Webp, FileFormat.Tiff, FileFormat.Avif, FileFormat.Gif, FileFormat.Pdf,
-        FileFormat.Ico, FileFormat.Psd, FileFormat.Tga, FileFormat.Exr,
+        FileFormat.Favicon, FileFormat.Ico, FileFormat.Psd, FileFormat.Tga, FileFormat.Exr,
         FileFormat.Docx, FileFormat.Odt, FileFormat.Rtf, FileFormat.Txt, FileFormat.Md, FileFormat.Html, FileFormat.Epub, FileFormat.Fb2,
         FileFormat.Srt, FileFormat.Vtt, FileFormat.Ass, FileFormat.Csv, FileFormat.Tsv, FileFormat.Xlsx, FileFormat.Json,
         FileFormat.Mp4, FileFormat.Mov, FileFormat.Mkv, FileFormat.Webm, FileFormat.Avi, FileFormat.Wmv,

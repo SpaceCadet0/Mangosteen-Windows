@@ -19,6 +19,8 @@ public enum FileFormat
     Jpg, Png, Webp, Heic, Tiff, Avif, Bmp, Gif,
     // Images: ICO is written by Mangosteen itself; PSD, TGA and OpenEXR are read and written through Magick.NET
     Svg, Ico, Psd, Jp2, Tga, Exr,
+    // A website's icons as a ZIP: written only, never recognised by its extension
+    Favicon,
     // Images (read only, through Magick.NET). Raw stands for every camera RAW extension.
     Raw, Jxl, Dds, Dicom,
     Pdf,
@@ -156,6 +158,7 @@ public static class FileFormats
         FileFormat.SevenZip => "7z",
         FileFormat.ThreeGP => "3gp",
         FileFormat.Dicom => "dcm",
+        FileFormat.Favicon => "zip",
         _ => format.ToString().ToLowerInvariant(),
     };
 
@@ -176,6 +179,7 @@ public static class FileFormats
         FileFormat.Mpg => "MPEG",
         FileFormat.ThreeGP => "3GP",
         FileFormat.Wv => "WavPack",
+        FileFormat.Favicon => "Favicon",
         _ => format.ToString().ToUpperInvariant(),
     };
 
@@ -195,7 +199,7 @@ public static class FileFormats
             or FileFormat.Aiff or FileFormat.Wma or FileFormat.Aac or FileFormat.Ape or FileFormat.Wv or FileFormat.Amr
             or FileFormat.Ac3 or FileFormat.Dts => FormatCategory.Audio,
         FileFormat.Jpg or FileFormat.Png or FileFormat.Webp or FileFormat.Heic or FileFormat.Tiff or FileFormat.Avif
-            or FileFormat.Bmp or FileFormat.Gif or FileFormat.Svg or FileFormat.Ico or FileFormat.Psd or FileFormat.Jp2
+            or FileFormat.Bmp or FileFormat.Gif or FileFormat.Svg or FileFormat.Favicon or FileFormat.Ico or FileFormat.Psd or FileFormat.Jp2
             or FileFormat.Tga or FileFormat.Exr or FileFormat.Raw or FileFormat.Jxl or FileFormat.Dds
             or FileFormat.Dicom => FormatCategory.Image,
         _ => throw new ArgumentOutOfRangeException(nameof(format), format, "Every format needs a category."),

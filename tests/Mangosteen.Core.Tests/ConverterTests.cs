@@ -234,7 +234,7 @@ public class CatalogTests
 
     [Fact]
     public void ImagesOfferWebpAndPdf() => Assert.Equal(
-        [FileFormat.Jpg, FileFormat.Webp, FileFormat.Tiff, FileFormat.Gif, FileFormat.Pdf, FileFormat.Ico], FormatCatalog.Targets(["a.png"]));
+        [FileFormat.Jpg, FileFormat.Webp, FileFormat.Tiff, FileFormat.Gif, FileFormat.Pdf, FileFormat.Favicon, FileFormat.Ico], FormatCatalog.Targets(["a.png"]));
 
     [Fact]
     public void LegacyDocIsNotConvertible() => Assert.Empty(FormatCatalog.Targets(["old.doc"]));

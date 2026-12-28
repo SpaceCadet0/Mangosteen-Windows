@@ -51,6 +51,8 @@ internal static class WheelGlyphs
         WheelIcon.PagesPerSheet => "\uE80A",  // ViewAll
         WheelIcon.LivePhoto => "\uE714",      // Video
         WheelIcon.Tags => "\uE8EC",           // Tag
+        WheelIcon.Watermark => "\uEB42",      // Drop
+        WheelIcon.Globe => "\uE774",          // Globe
         _ => "",
     };
 }

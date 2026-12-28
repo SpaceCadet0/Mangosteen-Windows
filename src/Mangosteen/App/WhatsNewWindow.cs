@@ -13,17 +13,9 @@ internal sealed class WhatsNewWindow : ToolWindow
 {
     private static readonly (string Glyph, string Title, string Text)[] Items =
     [
-        ("", "Two sides to every wheel", "Up to ten segments on the face, the rest on the back. Turn the wheel over with the mouse wheel or Tab; choose the side of each segment in Settings."),
-        ("", "Your colours", "An accent colour of your own, the wheel's opacity and a blur of what is behind it."),
-        ("", "Where results go", "Next to the original, in one folder or a folder you pick each time; a name template with the date, time and format; presets for quality and size."),
-        ("", "E-books", "EPUB and FB2 (zipped and Windows-1251 too) into each other, PDF, Word, text, Markdown and HTML; documents into books."),
-        ("", "To vector", "Pictures traced to SVG, black-and-white or in colour, with a preview you can zoom and move."),
-        ("", "Video", "H.264, HEVC or AV1, on the graphics card if you like; remove black bars, HDR to SDR, subtitles out of a video, Live Photos to video."),
-        ("", "PDF", "Several pages on one sheet, and splitting by ranges such as 1-3, 8, 12-."),
-        ("", "Metadata", "Title, artist and more for video, audio and PDF."),
-        ("", "More formats", "7Z, RAR, ISO, CAB, TAR.XZ; ICO; PSD, TGA, OpenEXR, camera RAW, JPEG XL, DDS; ASS subtitles; JSON tables."),
-        ("", "Recent Results", "Thumbnails, and Open with any app."),
-        ("", "Languages", "German, French, Portuguese (Brazil), Chinese (Simplified) and Japanese."),
+        ("\uEB42", "Watermark", "Text, a logo or both on photos and videos: one mark or tiles across the whole frame. On video the mark can bounce, fall like rain, or go in a circle or a spiral."),
+        ("\uE774", "Website icons", "Favicon, on the back of the Convert wheel, turns a picture into an archive for a website: favicon.ico, PNGs, icons for iPhone and Android, and tags for the page."),
+        ("\uE90F", "Important fixes", "Hide on video covers the whole area and leaves out the place of shooting. Other apps see the tags of MP4 and M4A after editing, and iPhone clips keep their place and date."),
     ];
 
     public WhatsNewWindow() : base(string.Format(L("What's New in Mangosteen {0}"), Program.Version), [], L("Continue"))

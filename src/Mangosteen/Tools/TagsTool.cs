@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using Mangosteen.Core;
+using Mangosteen.Core.Media;
 using Mangosteen.Media;
 using PdfSharp.Pdf.IO;
 
@@ -9,7 +10,8 @@ namespace Mangosteen.Tools;
 
 /// <summary>
 /// Tags of video, audio and PDF files: title, artist and the like. Media tags are written by FFmpeg copying the
-/// streams as they are, so nothing is re-encoded; PDF properties by PDFsharp. Results are new files,
+/// streams as they are (in QuickTime files by <see cref="Core.Media.QuickTimeTags"/>), so nothing is re-encoded; PDF
+/// properties by PDFsharp. Results are new files,
 /// "name (metadata).ext"; the original stays as it was.
 /// </summary>
 internal static class FileTags
@@ -38,6 +40,20 @@ internal static class FileTags
     };
 
     private static string Key(Field field) => field.ToString().ToLowerInvariant();
+
+    /// <summary>The names ffprobe gives a field, best first. Clips from an iPhone use the "com.apple.quicktime" ones.</summary>
+    private static string[] ProbeKeys(Field field)
+    {
+        const string apple = "com.apple.quicktime.";
+        return field switch
+        {
+            Field.Title => [apple + "title", "title"],
+            Field.Artist => [apple + "artist", apple + "author", "artist"],
+            Field.Date => [apple + "year", "date", "year", apple + "creationdate", "creation_time"],
+            Field.Comment => [apple + "comment", "comment", apple + "description", "description"],
+            _ => [Key(field)],
+        };
+    }
 
     public static Dictionary<Field, string> Read(string path)
     {
@@ -72,13 +88,7 @@ internal static class FileTags
         }
         foreach (var field in Fields(format))
         {
-            string[] keys = field switch
-            {
-                Field.Date => ["date", "year", "creation_time"],
-                Field.Comment => ["comment", "description"],
-                _ => [Key(field)],
-            };
-            if (keys.Select(k => tags.GetValueOrDefault(k)).FirstOrDefault(v => !string.IsNullOrEmpty(v)) is { } value)
+            if (ProbeKeys(field).Select(k => tags.GetValueOrDefault(k)).FirstOrDefault(v => !string.IsNullOrEmpty(v)) is { } value)
             {
                 result[field] = field == Field.Date && value.Length > 10 ? value[..10] : value;
             }
@@ -126,21 +136,41 @@ internal static class FileTags
                 document.Save(output);
             });
         }
+        var extension = Path.GetExtension(input).TrimStart('.').ToLowerInvariant();
         // Not MediaConverter.Run: it adds "-map_metadata 0", which would undo "remove all".
+        // No "-movflags use_metadata_tags" either: only FFmpeg itself reads tags written that way, not Explorer, not a
+        // player, not a phone, and the cover is lost.
         var arguments = new List<string> { "-i", input, "-map", "0", "-c", "copy", "-map_metadata", removeAll ? "-1" : "0" };
-        // MP4 and MOV store tags in a way FFmpeg only writes with this flag.
-        if (format is FileFormat.Mp4 or FileFormat.Mov or FileFormat.M4a or FileFormat.M4v)
+        if (removeAll)
         {
-            arguments.AddRange(["-movflags", "use_metadata_tags"]);
+            // Data tracks can hold the place too (an iPhone's or a GoPro's timed metadata).
+            arguments.AddRange(["-map", "-0:d?"]);
         }
         foreach (var (field, value) in changes.OrderBy(c => c.Key))
         {
             arguments.AddRange(["-metadata", $"{Key(field)}={value}"]);
         }
         var duration = MediaConverter.Probe(input, token).Duration;
-        return OutputNaming.WriteAtomically(directory, baseName, Path.GetExtension(input).TrimStart('.').ToLowerInvariant(),
-            output => FFmpeg.Encode(arguments, output, duration, progress, token));
+        return OutputNaming.WriteAtomically(directory, baseName, extension, output =>
+        {
+            if (format == FileFormat.Mov && !removeAll && QuickTimeTags.Write(input, output, QuickTimeFields(changes)))
+            {
+                progress?.Invoke(1);
+                return;
+            }
+            FFmpeg.Encode(arguments, output, duration, progress, token);
+        });
     }
+
+    private static Dictionary<QuickTimeTags.Field, string> QuickTimeFields(IReadOnlyDictionary<Field, string> changes) => changes
+        .Where(c => c.Key is Field.Title or Field.Artist or Field.Date or Field.Comment)
+        .ToDictionary(c => c.Key switch
+        {
+            Field.Title => QuickTimeTags.Field.Title,
+            Field.Artist => QuickTimeTags.Field.Artist,
+            Field.Date => QuickTimeTags.Field.Date,
+            _ => QuickTimeTags.Field.Comment,
+        }, c => c.Value);
 }
 
 /// <summary>"Metadata" for video, audio and PDF: the common tags, edited and saved as a copy.</summary>
