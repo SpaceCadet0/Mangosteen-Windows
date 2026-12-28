@@ -29,6 +29,9 @@ internal sealed class WatermarkTool : ToolWindow
     private readonly Image _preview;
     private readonly DispatcherTimer _debounce;
     private readonly PreviewScheduler<BitmapSource> _frames;
+    /// <summary>With the settings beside it the window still fits a screen 1024 wide, where a wider one would be cut off.</summary>
+    private const double PreviewWidth = 440;
+
     private readonly Slider _time = new() { Minimum = 0, Maximum = 1, IsEnabled = false, Margin = new Thickness(0, 10, 0, 0), ToolTip = L("Preview frame") };
     private readonly RadioButton[] _contents;
     private readonly TextBox _text;
@@ -61,7 +64,7 @@ internal sealed class WatermarkTool : ToolWindow
         StatusText = WheelCatalog.FileCount(_files.Count);
         var settings = _initial = Demo(WatermarkRenderer.Saved());
 
-        var (frame, image) = PreviewPane(480, 400);
+        var (frame, image) = PreviewPane(PreviewWidth, 400);
         _preview = image;
         _debounce = new DispatcherTimer(TimeSpan.FromMilliseconds(80), DispatcherPriority.Background, (_, _) => Draw(), Dispatcher);
         _debounce.Stop();
@@ -149,7 +152,7 @@ internal sealed class WatermarkTool : ToolWindow
         panel.Children.Add(_spacingRow = Row(L("Spacing"), spacingView));
         panel.Children.Add(_hint);
 
-        var left = new StackPanel { Width = 480 };
+        var left = new StackPanel { Width = PreviewWidth };
         left.Children.Add(frame);
         if (_showsVideo)
         {
